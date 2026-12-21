@@ -1,3 +1,4 @@
+```html
 <!doctype html>
 <html lang="en">
 <head>
@@ -25,7 +26,9 @@
 <h1>Get <span class="grad">NEXUS</span></h1>
 <p class="lead">Your browser toolkit, upgraded. Download NEXUS for free and get started.</p>
 
-<a class="btn" href="/assets/NEXUS_V2.0.0-STORE.zip" download>
+<a class="btn"
+id="nexus-download"
+href="/assets/NEXUS_V2.0.0-STORE.zip">
 ↓ DOWNLOAD NEXUS V2.0
 </a>
 
@@ -36,11 +39,12 @@
 <div class="notice">
 <strong>NEXUS DOWNLOADS</strong>
 <h2 id="download-count">Loading downloads...</h2>
-<p class="muted">Total recorded downloads</p>
+<p class="muted">Total recorded download requests</p>
 </div>
 </section>
 
 <section class="section">
+
 <div class="notice">
 <strong>Before you start</strong>
 <p>Chrome requires Developer mode to install an unpacked extension. This is a manual installation; the website cannot install it automatically. Only install extensions you trust.</p>
@@ -51,7 +55,7 @@
 <div>
 <div class="stepnum">STEP 01</div>
 <h2>Download and extract</h2>
-<p class="muted">Click the download button above. In your Downloads folder, right-click the ZIP and choose “Extract All”.</p>
+<p class="muted">Click the download button above. In your Downloads folder, right-click the ZIP and choose "Extract All". Keep the extracted folder somewhere you can find it.</p>
 </div>
 
 <div>
@@ -70,7 +74,7 @@
 <div>
 <div class="stepnum">STEP 04</div>
 <h2>Load unpacked</h2>
-<p class="muted">Click “Load unpacked”, then sselect the extracted NEXUS V2.0.0-STORE folder containing manifest.json.</p>
+<p class="muted">Click "Load unpacked", then select the extracted NEXUS V2 folder containing manifest.json.</p>
 <img src="/assets/select-folder.svg" alt="Selecting the extracted NEXUS folder">
 </div>
 
@@ -80,6 +84,7 @@
 <strong>Finished!</strong>
 <p>NEXUS should now appear in your extensions list. Use Chrome's puzzle-piece icon to pin it to your toolbar.</p>
 </div>
+
 </section>
 
 <footer class="footer">
@@ -87,5 +92,88 @@ Need help? <a href="/support.html">Contact NEXUS support</a>.
 </footer>
 
 </div>
+
+<script>
+const SUPABASE_URL = "https://qgrcpbgvsjhpuwuwsspk.supabase.co";
+
+const SUPABASE_KEY = "sb_publishable_c4iTykdgJ1m-9TZz8j-2FQ_KXtUvzt5";
+
+const headers = {
+  "apikey": SUPABASE_KEY,
+  "Authorization": `Bearer ${SUPABASE_KEY}`,
+  "Content-Type": "application/json"
+};
+
+// Load the current download total
+async function loadDownloads() {
+  const display = document.getElementById("download-count");
+
+  try {
+    const response = await fetch(
+      `${SUPABASE_URL}/rest/v1/nexus_downloads?select=total&order=id.asc&limit=1`,
+      {
+        headers,
+        cache: "no-store"
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error("Could not load downloads");
+    }
+
+    const data = await response.json();
+
+    if (!data.length) {
+      throw new Error("No download record found");
+    }
+
+    display.textContent = Number(data[0].total).toLocaleString();
+
+  } catch (error) {
+    console.error("NEXUS download counter:", error);
+    display.textContent = "Unavailable";
+  }
+}
+
+// Record a download request
+const downloadButton = document.getElementById("nexus-download");
+
+downloadButton.addEventListener("click", async (event) => {
+  event.preventDefault();
+
+  const downloadUrl = downloadButton.href;
+
+  downloadButton.style.pointerEvents = "none";
+  downloadButton.style.opacity = "0.6";
+
+  try {
+    const response = await fetch(
+      `${SUPABASE_URL}/rest/v1/rpc/increment_nexus_downloads`,
+      {
+        method: "POST",
+        headers,
+        body: "{}"
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error("Could not record download");
+    }
+
+    await loadDownloads();
+
+  } catch (error) {
+    console.error("NEXUS download tracking:", error);
+
+  } finally {
+    window.location.href = downloadUrl;
+  }
+});
+
+// Display the total when the page opens
+loadDownloads();
+</script>
+
 </body>
 </html>
+```
